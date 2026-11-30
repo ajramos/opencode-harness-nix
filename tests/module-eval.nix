@@ -68,17 +68,19 @@ let
   context7Only = mkEnabled { context7.enable = true; };
   context7WithExtraSettings = mkEnabled {
     context7.enable = true;
-    extraSettings.mcp.private = {
+    extraSettings.mcp.servers.private = {
       type = "remote";
       url = "https://mcp.example.invalid/mcp";
-      enabled = true;
     };
   };
 
-  expectedAtlassian = {
+  expectedV2Atlassian = {
     type = "remote";
     url = "https://mcp.atlassian.com/v2/mcp";
-    enabled = true;
+  };
+  expectedV2Context7 = {
+    type = "remote";
+    url = "https://mcp.context7.com/mcp/oauth";
   };
   atlassianOnly = mkEnabled { mcp.atlassian.enable = true; };
   atlassianOff = mkEnabled { mcp.atlassian.enable = false; };
@@ -88,7 +90,7 @@ let
   };
   overriddenAtlassian = mkEnabled {
     mcp.atlassian.enable = true;
-    extraSettings.mcp = {
+    extraSettings.mcp.servers = {
       atlassian.url = "https://example.com/mcp";
       custom = {
         type = "remote";
@@ -98,7 +100,7 @@ let
   };
   disabledAtlassian = mkEnabled {
     mcp.atlassian.enable = true;
-    extraSettings.mcp.atlassian.enabled = false;
+    extraSettings.mcp.servers.atlassian.disabled = true;
   };
 
   expectedLsps = {
@@ -257,27 +259,39 @@ assert disabled.config.programs.opencode.settings == { };
 assert !(disabled.config.home.sessionVariables ? OPENCODE_TERMINAL);
 assert !(noLsps.config.programs.opencode.settings ? mcp);
 assert !(atlassianOff.config.programs.opencode.settings ? mcp);
-assert atlassianOnly.config.programs.opencode.settings.mcp == { atlassian = expectedAtlassian; };
+assert
+  atlassianOnly.config.programs.opencode.settings.mcp == {
+    servers.atlassian = expectedV2Atlassian;
+  };
 assert atlassianOnly.config.home.packages == noLsps.config.home.packages;
 assert atlassianMasterDisabled.config.programs.opencode.enable == false;
 assert atlassianMasterDisabled.config.programs.opencode.settings == { };
 assert atlassianMasterDisabled.config.home.packages == disabled.config.home.packages;
 assert
   overriddenAtlassian.config.programs.opencode.settings.mcp == {
-    atlassian = expectedAtlassian // {
-      url = "https://example.com/mcp";
-    };
-    custom = {
-      type = "remote";
-      url = "https://example.com/custom";
+    servers = {
+      atlassian = expectedV2Atlassian // {
+        url = "https://example.com/mcp";
+      };
+      custom = {
+        type = "remote";
+        url = "https://example.com/custom";
+      };
     };
   };
 assert
-  disabledAtlassian.config.programs.opencode.settings.mcp.atlassian == expectedAtlassian
-  // {
-    enabled = false;
+  disabledAtlassian.config.programs.opencode.settings.mcp == {
+    servers.atlassian = expectedV2Atlassian // {
+      disabled = true;
+    };
   };
-assert template.config.programs.opencode.settings.mcp.atlassian == expectedAtlassian;
+assert
+  template.config.programs.opencode.settings.mcp == {
+    servers = {
+      atlassian = expectedV2Atlassian;
+      context7 = expectedV2Context7;
+    };
+  };
 assert !(noLsps.config.programs.opencode.settings ? lsp);
 assert pkgs.lib.intersectLists expectedLspPackages noLsps.config.home.packages == [ ];
 assert masterDisabled.config.programs.opencode.enable == false;
@@ -361,19 +375,18 @@ assert
     worktreePlugin
   ];
 assert
-  context7Only.config.programs.opencode.settings.mcp.context7 == {
-    type = "remote";
-    url = "https://mcp.context7.com/mcp/oauth";
-    enabled = true;
+  context7Only.config.programs.opencode.settings.mcp == {
+    servers.context7 = expectedV2Context7;
   };
 assert
-  context7WithExtraSettings.config.programs.opencode.settings.mcp.context7
-  == context7Only.config.programs.opencode.settings.mcp.context7;
-assert
-  context7WithExtraSettings.config.programs.opencode.settings.mcp.private == {
-    type = "remote";
-    url = "https://mcp.example.invalid/mcp";
-    enabled = true;
+  context7WithExtraSettings.config.programs.opencode.settings.mcp == {
+    servers = {
+      context7 = expectedV2Context7;
+      private = {
+        type = "remote";
+        url = "https://mcp.example.invalid/mcp";
+      };
+    };
   };
 assert enabled.config.programs.opencode.enable;
 assert enabled.config.programs.opencode.settings.autoupdate;
@@ -385,7 +398,7 @@ assert
 assert builtins.length failedUnsupportedAssertions == 1;
 assert
   (builtins.head failedUnsupportedAssertions).message
-  == "opencode-harness v0.2.0 supports only aarch64-darwin.";
+  == "opencode-harness v0.3.0 supports only aarch64-darwin.";
 assert unsupported.success == false;
 pkgs.runCommand "opencode-harness-module-eval" { } ''
   # Store paths alone do not prove that the selected executables exist.

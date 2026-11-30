@@ -11,6 +11,7 @@ required=(
   templates/darwin/private.nix.example
   templates/darwin/.gitignore
   modules/opencode/context7.nix
+  modules/opencode/mcp.nix
   packages/worktree-session.nix
   packages/patch-worktree-session.mjs
   packages/worktree-safety.mjs
@@ -70,5 +71,20 @@ if grep -r -E -o --exclude=.git --exclude-dir=.git --exclude-dir=.superpowers \
   printf 'personal absolute path found in public implementation\n' >&2
   exit 1
 fi
+
+# V1 residue check: generated MCP config must never carry the V1 "enabled" flag.
+# Scope is the settings-producing modules and the template only — NOT test files,
+# whose option *names* legitimately contain "enable", and not README/CHANGELOG,
+# which discuss both shapes. grep for ' enabled' (with space) so mkEnableOption's
+# "enable" suffixes and '.enable' option paths do not match.
+if grep -R -n -E ' enabled( =| =)' modules templates/darwin/home.nix; then
+  printf 'V1 MCP "enabled" flag found in generated configuration\n' >&2
+  exit 1
+fi
+if grep -R -n -E '\.enabled' modules/opencode/base.nix modules/opencode/mcp.nix modules/opencode/context7.nix; then
+  printf 'V1 MCP "enabled" attribute found in generated configuration\n' >&2
+  exit 1
+fi
+grep -Fq 'mcp.servers = cfg.generatedMcpSettings;' modules/opencode/base.nix
 
 printf 'repository contract: PASS\n'

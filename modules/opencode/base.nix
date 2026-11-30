@@ -27,12 +27,8 @@ let
   // lib.optionalAttrs (cfg.generatedLspSettings != { }) {
     lsp = cfg.generatedLspSettings;
   }
-  // lib.optionalAttrs cfg.mcp.atlassian.enable {
-    mcp.atlassian = {
-      type = "remote";
-      url = "https://mcp.atlassian.com/v2/mcp";
-      enabled = true;
-    };
+  // lib.optionalAttrs (cfg.generatedMcpSettings != { }) {
+    mcp.servers = cfg.generatedMcpSettings;
   };
   settings =
     lib.recursiveUpdate baseSettings settingsWithoutPlugins
@@ -43,8 +39,6 @@ in
 {
   options.programs.opencode-harness = {
     enable = lib.mkEnableOption "the OpenCode harness";
-
-    mcp.atlassian.enable = lib.mkEnableOption "the official Atlassian remote MCP server (per-user OAuth required)";
 
     extraSettings = lib.mkOption {
       inherit (jsonFormat) type;
