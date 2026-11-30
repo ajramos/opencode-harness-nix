@@ -213,10 +213,10 @@ let
       "chat"
     ];
   };
-  # Hygiene-scan union case (name is historical): enables every MCP catalog
-  # option at once, so entriesAreClean below scans one server set containing
-  # every generated entry shape (remote and local).
-  allCatalogOff = mkEnabled {
+  # Hygiene-scan union case: enables every MCP catalog option at once, so
+  # entriesAreClean below scans one server set containing every generated
+  # entry shape (remote and local).
+  allCatalogOn = mkEnabled {
     mcp = {
       atlassian.enable = true;
       atlassianV1.enable = true;
@@ -664,7 +664,7 @@ assert
 # Hygiene scans: the union case exercises every generated entry shape at once
 # (github is otherwise only covered by the wrapper stubs), and the template is
 # the shipped consumer configuration.
-assert entriesAreClean allCatalogOff.config.programs.opencode.settings.mcp.servers;
+assert entriesAreClean allCatalogOn.config.programs.opencode.settings.mcp.servers;
 assert entriesAreClean template.config.programs.opencode.settings.mcp.servers;
 assert
   chromeDevtoolsOnly.config.programs.opencode.settings.mcp == {

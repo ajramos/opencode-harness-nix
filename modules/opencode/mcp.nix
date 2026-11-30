@@ -97,19 +97,23 @@ in
         url = "https://code.claude.com/docs/mcp";
       };
     })
-    // (lib.mapAttrs' (
-      # mapAttrs' applies f as "f name value"; the value from the
-      # listToAttrs set below is always { } and is ignored here.
-      region: _:
-      lib.nameValuePair (if region == "us" then "mixpanel" else "mixpanel-eu") {
-        type = "remote";
-        url = if region == "us" then "https://mcp.mixpanel.com/mcp" else "https://mcp-eu.mixpanel.com/mcp";
-      }
-    ) (builtins.listToAttrs (map (region: lib.nameValuePair region { }) cfg.mcp.mixpanel.regions)))
-    // (lib.foldl' lib.mergeAttrs { } (
-      map (service: {
-        "${googleServerName service}" = googleEntry service;
-      }) cfg.mcp.googleWorkspace.services
+    // (lib.optionalAttrs cfg.enable (
+      builtins.listToAttrs (
+        map (
+          region:
+          lib.nameValuePair (if region == "us" then "mixpanel" else "mixpanel-eu") {
+            type = "remote";
+            url = if region == "us" then "https://mcp.mixpanel.com/mcp" else "https://mcp-eu.mixpanel.com/mcp";
+          }
+        ) cfg.mcp.mixpanel.regions
+      )
+    ))
+    // (lib.optionalAttrs cfg.enable (
+      builtins.listToAttrs (
+        map (
+          service: lib.nameValuePair (googleServerName service) (googleEntry service)
+        ) cfg.mcp.googleWorkspace.services
+      )
     ))
     // (lib.optionalAttrs (cfg.enable && cfg.mcp.github.enable) {
       github = {
