@@ -21,7 +21,7 @@
 - Pins are explicit: `mcp-remote@0.17.2`, `chrome-devtools-mcp@1.14.0`, `@jmylchreest/aide-plugin@0.1.15` (shared with the plugin pin), `code-review-graph@2.4.0`. Runners come from the pinned nixpkgs: `nodejs` (npx), `uv` 0.12.5 (uvx), `bun` 1.3.13 (bunx). OpenCode still fetches npm/PyPI artifacts at runtime; only versions are pinned (reproducibility boundary unchanged).
 - Local commands reference absolute store paths (`${pkgs.nodejs}/bin/npx`, `${pkgs.uv}/bin/uvx`, `${pkgs.bun}/bin/bunx`), never the user's PATH.
 - Organisation-internal servers, machine-specific paths, and secrets stay in consumer `extraSettings`. Slack stays out (spec non-goal).
-- Work only in the worktree `/Users/ajramos/Documents/dev/opencode-harness-nix-mcp`; never touch sibling worktrees.
+- Work only in the worktree for this branch (`feat/mcp-catalog-v2`); never touch sibling worktrees.
 - Release as v0.3.0 with breaking-change migration notes.
 
 **Verification on this machine (Nix not installed).** Each task states which levels its steps use:
