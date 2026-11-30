@@ -149,8 +149,13 @@ in
       };
     });
 
-  config.assertions = lib.optional (cfg.plugins.aide.mcp.enable && !cfg.plugins.aide.enable) {
-    assertion = !(cfg.plugins.aide.mcp.enable) || cfg.plugins.aide.enable;
+  # Wrapped in lib.optional cfg.enable (like default.nix's platform assertion):
+  # importing the module without using the harness must never block
+  # activation. The assertion body is the plain drift predicate — the guard
+  # decides presence, the body decides failure, and they no longer duplicate
+  # each other.
+  config.assertions = lib.optional cfg.enable {
+    assertion = !cfg.plugins.aide.mcp.enable || cfg.plugins.aide.enable;
     message = "programs.opencode-harness.plugins.aide.mcp.enable requires plugins.aide.enable so the plugin and its MCP daemon share one pin.";
   };
 }

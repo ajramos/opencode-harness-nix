@@ -435,6 +435,25 @@ let
       ];
     }).activationPackage.drvPath
   );
+  # Mirror of aideMcpWithoutPluginEval with the master switch off: importing
+  # the module without using the harness must never block activation, so the
+  # drift assertion has to sleep when cfg.enable is false.
+  aideMcpDriftMasterDisabledEval = builtins.tryEval (
+    (home-manager.lib.homeManagerConfiguration {
+      inherit pkgs;
+      modules = [
+        module
+        baseHome
+        {
+          programs.opencode-harness = {
+            enable = false;
+            plugins.aide.enable = false;
+            plugins.aide.mcp.enable = true;
+          };
+        }
+      ];
+    }).activationPackage.drvPath
+  );
 
   launcherPath = enabled.config.home.sessionVariables.OPENCODE_TERMINAL;
 in
@@ -682,6 +701,7 @@ assert
   == "opencode-harness v0.3.0 supports only aarch64-darwin.";
 assert unsupported.success == false;
 assert aideMcpWithoutPluginEval.success == false;
+assert aideMcpDriftMasterDisabledEval.success == true;
 pkgs.runCommand "opencode-harness-module-eval" { } ''
   # Store paths alone do not prove that the selected executables exist.
   ${pkgs.lib.concatMapStringsSep "\n" (server: ''
