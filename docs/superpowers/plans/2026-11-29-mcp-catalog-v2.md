@@ -1487,6 +1487,3 @@ The spec targets release v0.3.0. Bump the platform-assertion message (done in Ta
 7. **assertion placement for Aide drift** — an `assertions` entry in `mcp.nix` (Home Manager aborts at `activationPackage` use), mirroring the existing Linux-unsupported test's `tryEval` pattern.
 8. **What "all options off yields no mcp key" means** — `settings ? mcp` is false for `mkEnabled { }` (nothing enabled); pin kept from V1 tests. The aggregate *on* case (`allCatalogOff`, better named `allCatalogOn`) covers the union-shape requirement.
 9. **README "Slack" mention** — spec requires documenting the Slack non-goal; one sentence under "MCP Catalog" pinned by a contract grep, so it cannot silently disappear.
-
-
-
