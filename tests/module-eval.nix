@@ -103,6 +103,118 @@ let
     extraSettings.mcp.servers.atlassian.disabled = true;
   };
 
+  expectedV2AtlassianV1 = {
+    type = "remote";
+    url = "https://mcp.atlassian.com/v1/mcp";
+  };
+  expectedV2Sentry = {
+    type = "remote";
+    url = "https://mcp.sentry.dev/mcp";
+  };
+  expectedV2Mixpanel = {
+    type = "remote";
+    url = "https://mcp.mixpanel.com/mcp";
+  };
+  expectedV2MixpanelEu = {
+    type = "remote";
+    url = "https://mcp-eu.mixpanel.com/mcp";
+  };
+  expectedV2Posthog = {
+    type = "remote";
+    url = "https://mcp.posthog.com/mcp";
+  };
+  expectedV2ClaudeDocs = {
+    type = "remote";
+    url = "https://code.claude.com/docs/mcp";
+  };
+  expectedV2Google = {
+    drive = {
+      type = "remote";
+      url = "https://drivemcp.googleapis.com/mcp/v1";
+    };
+    docs = {
+      type = "remote";
+      url = "https://docsmcp.googleapis.com/mcp/v1";
+    };
+    sheets = {
+      type = "remote";
+      url = "https://sheetsmcp.googleapis.com/mcp/v1";
+    };
+    slides = {
+      type = "remote";
+      url = "https://slidesmcp.googleapis.com/mcp/v1";
+    };
+    calendar = {
+      type = "remote";
+      url = "https://calendarmcp.googleapis.com/mcp/v1";
+    };
+    gmail = {
+      type = "remote";
+      url = "https://gmailmcp.googleapis.com/mcp/v1";
+    };
+    chat = {
+      type = "remote";
+      url = "https://chatmcp.googleapis.com/mcp/v1";
+    };
+  };
+
+  simpleRemoteOnly = [
+    (mkEnabled { mcp.atlassianV1.enable = true; })
+    (mkEnabled { mcp.sentry.enable = true; })
+    (mkEnabled { mcp.posthog.enable = true; })
+    (mkEnabled { mcp.claudeDocs.enable = true; })
+    (mkEnabled { mcp.googleWorkspace.services = [ "drive" ]; })
+    (mkEnabled { mcp.googleWorkspace.services = [ "gmail" ]; })
+    (mkEnabled { mcp.googleWorkspace.services = [ "chat" ]; })
+    (mkEnabled { mcp.mixpanel.regions = [ "us" ]; })
+    (mkEnabled { mcp.mixpanel.regions = [ "eu" ]; })
+  ];
+  simpleRemoteServers = [
+    { atlassian-v1 = expectedV2AtlassianV1; }
+    { sentry = expectedV2Sentry; }
+    { posthog = expectedV2Posthog; }
+    { claude-docs = expectedV2ClaudeDocs; }
+    { "google-drive" = expectedV2Google.drive; }
+    { gmail = expectedV2Google.gmail; }
+    { "google-chat" = expectedV2Google.chat; }
+    { mixpanel = expectedV2Mixpanel; }
+    { mixpanel-eu = expectedV2MixpanelEu; }
+  ];
+
+  mixpanelBothRegions = mkEnabled {
+    mcp.mixpanel.regions = [
+      "us"
+      "eu"
+    ];
+  };
+  mixpanelNoRegions = mkEnabled { mcp.mixpanel.regions = [ ]; };
+  googleAllServices = mkEnabled {
+    mcp.googleWorkspace.services = [
+      "drive"
+      "docs"
+      "sheets"
+      "slides"
+      "calendar"
+      "gmail"
+      "chat"
+    ];
+  };
+  # Parenthesise the whole tryEval: `.success` binds tighter than application,
+  # and deepSeq forces the settings so the enum type check actually runs.
+  invalidRegion =
+    (builtins.tryEval (
+      builtins.deepSeq (mkEnabled { mcp.mixpanel.regions = [ "uk" ]; }).config.programs.opencode.settings
+        true
+    )).success;
+  invalidService =
+    (builtins.tryEval (
+      builtins.deepSeq
+        (mkEnabled {
+          mcp.googleWorkspace.services = [ "maps" ];
+        }).config.programs.opencode.settings
+        true
+    )).success;
+
   expectedLsps = {
     nix = {
       package = pkgs.nixd;
@@ -285,6 +397,64 @@ assert
       disabled = true;
     };
   };
+assert
+  (builtins.elemAt simpleRemoteOnly 0).config.programs.opencode.settings.mcp == {
+    servers.atlassian-v1 = expectedV2AtlassianV1;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 1).config.programs.opencode.settings.mcp == {
+    servers.sentry = expectedV2Sentry;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 2).config.programs.opencode.settings.mcp == {
+    servers.posthog = expectedV2Posthog;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 3).config.programs.opencode.settings.mcp == {
+    servers.claude-docs = expectedV2ClaudeDocs;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 4).config.programs.opencode.settings.mcp == {
+    servers."google-drive" = expectedV2Google.drive;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 5).config.programs.opencode.settings.mcp == {
+    servers.gmail = expectedV2Google.gmail;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 6).config.programs.opencode.settings.mcp == {
+    servers."google-chat" = expectedV2Google.chat;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 7).config.programs.opencode.settings.mcp == {
+    servers.mixpanel = expectedV2Mixpanel;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 8).config.programs.opencode.settings.mcp == {
+    servers.mixpanel-eu = expectedV2MixpanelEu;
+  };
+assert
+  mixpanelBothRegions.config.programs.opencode.settings.mcp == {
+    servers = {
+      mixpanel = expectedV2Mixpanel;
+      mixpanel-eu = expectedV2MixpanelEu;
+    };
+  };
+assert !(mixpanelNoRegions.config.programs.opencode.settings ? mcp);
+assert
+  googleAllServices.config.programs.opencode.settings.mcp == {
+    servers = {
+      "google-drive" = expectedV2Google.drive;
+      "google-docs" = expectedV2Google.docs;
+      "google-sheets" = expectedV2Google.sheets;
+      "google-slides" = expectedV2Google.slides;
+      "google-calendar" = expectedV2Google.calendar;
+      gmail = expectedV2Google.gmail;
+      "google-chat" = expectedV2Google.chat;
+    };
+  };
+assert invalidRegion == false;
+assert invalidService == false;
 assert
   template.config.programs.opencode.settings.mcp == {
     servers = {

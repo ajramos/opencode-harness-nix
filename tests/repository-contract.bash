@@ -37,6 +37,13 @@ grep -Fq 'home-manager switch -b pre-opencode-harness --flake path:.' README.md
 grep -Fq 'https://mcp.context7.com/mcp/oauth' README.md
 grep -Fq 'no OAuth token, API key, or generated credential enters the Nix store or this repository' README.md
 grep -Fq 'context7.enable = true;' templates/darwin/home.nix
+# MCP catalog endpoints pinned by the repository contract (Task 2):
+grep -Fq 'https://mcp.atlassian.com/v1/mcp' modules/opencode/mcp.nix
+grep -Fq 'https://mcp.sentry.dev/mcp' modules/opencode/mcp.nix
+grep -Fq 'https://mcp-eu.mixpanel.com/mcp' modules/opencode/mcp.nix
+grep -Fq 'https://mcp.posthog.com/mcp' modules/opencode/mcp.nix
+grep -Fq 'https://code.claude.com/docs/mcp' modules/opencode/mcp.nix
+grep -Fq 'gmailmcp.googleapis.com/mcp/v1' modules/opencode/mcp.nix
 # shellcheck disable=SC2016 # Markdown backticks are literal contract text.
 grep -Fq 'The original tab intentionally runs `session_new`, leaving a blank OpenCode session ready for another task; the conversation and history moved to the worktree tab rather than being deleted or reset.' README.md
 grep -Fq 'macos-26' .github/workflows/checks.yml

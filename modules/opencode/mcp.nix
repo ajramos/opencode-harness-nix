@@ -7,10 +7,50 @@
 
 let
   cfg = config.programs.opencode-harness;
+  # gmail is the naming exception: server id "gmail" (spec: "Gmail is `gmail`",
+  # never "google-gmail"), endpoint https://gmailmcp.googleapis.com/mcp/v1 —
+  # pinned literally here because googleEntry interpolates it. Every other
+  # service is "google-<service>" at https://<service>mcp.googleapis.com/mcp/v1.
+  googleServerName = service: if service == "gmail" then "gmail" else "google-${service}";
+  googleEntry = service: {
+    type = "remote";
+    url = "https://${service}mcp.googleapis.com/mcp/v1";
+  };
 in
 {
   options.programs.opencode-harness = {
     mcp.atlassian.enable = lib.mkEnableOption "the official Atlassian remote MCP server (per-user OAuth required)";
+    mcp.atlassianV1.enable = lib.mkEnableOption "the deprecated Atlassian V1 remote MCP server (tools the V2 server lacks)";
+    mcp.sentry.enable = lib.mkEnableOption "the Sentry remote MCP server";
+    mcp.posthog.enable = lib.mkEnableOption "the PostHog remote MCP server";
+    mcp.claudeDocs.enable = lib.mkEnableOption "the Claude Code Docs remote MCP server";
+
+    mcp.mixpanel.regions = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.enum [
+          "us"
+          "eu"
+        ]
+      );
+      default = [ ];
+      description = "Mixpanel regions to enable; each generates its own remote MCP server.";
+    };
+
+    mcp.googleWorkspace.services = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.enum [
+          "drive"
+          "docs"
+          "sheets"
+          "slides"
+          "calendar"
+          "gmail"
+          "chat"
+        ]
+      );
+      default = [ ];
+      description = "Google Workspace services to enable; each generates its own remote MCP server.";
+    };
 
     generatedMcpSettings = lib.mkOption {
       type = lib.types.attrs;
@@ -23,11 +63,48 @@ in
   };
 
   config.programs.opencode-harness.generatedMcpSettings =
-    lib.optionalAttrs (cfg.enable && cfg.mcp.atlassian.enable)
-      {
-        atlassian = {
-          type = "remote";
-          url = "https://mcp.atlassian.com/v2/mcp";
-        };
+    (lib.optionalAttrs (cfg.enable && cfg.mcp.atlassian.enable) {
+      atlassian = {
+        type = "remote";
+        url = "https://mcp.atlassian.com/v2/mcp";
       };
+    })
+    // (lib.optionalAttrs (cfg.enable && cfg.mcp.atlassianV1.enable) {
+      atlassian-v1 = {
+        type = "remote";
+        url = "https://mcp.atlassian.com/v1/mcp";
+      };
+    })
+    // (lib.optionalAttrs (cfg.enable && cfg.mcp.sentry.enable) {
+      sentry = {
+        type = "remote";
+        url = "https://mcp.sentry.dev/mcp";
+      };
+    })
+    // (lib.optionalAttrs (cfg.enable && cfg.mcp.posthog.enable) {
+      posthog = {
+        type = "remote";
+        url = "https://mcp.posthog.com/mcp";
+      };
+    })
+    // (lib.optionalAttrs (cfg.enable && cfg.mcp.claudeDocs.enable) {
+      claude-docs = {
+        type = "remote";
+        url = "https://code.claude.com/docs/mcp";
+      };
+    })
+    // (lib.mapAttrs' (
+      # mapAttrs' applies f as "f name value"; the value from the
+      # listToAttrs set below is always { } and is ignored here.
+      region: _:
+      lib.nameValuePair (if region == "us" then "mixpanel" else "mixpanel-eu") {
+        type = "remote";
+        url = if region == "us" then "https://mcp.mixpanel.com/mcp" else "https://mcp-eu.mixpanel.com/mcp";
+      }
+    ) (builtins.listToAttrs (map (region: lib.nameValuePair region { }) cfg.mcp.mixpanel.regions)))
+    // (lib.foldl' lib.mergeAttrs { } (
+      map (service: {
+        "${googleServerName service}" = googleEntry service;
+      }) cfg.mcp.googleWorkspace.services
+    ));
 }
