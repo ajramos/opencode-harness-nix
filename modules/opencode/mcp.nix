@@ -26,6 +26,8 @@ in
     mcp.posthog.enable = lib.mkEnableOption "the PostHog remote MCP server";
     mcp.claudeDocs.enable = lib.mkEnableOption "the Claude Code Docs remote MCP server";
     mcp.github.enable = lib.mkEnableOption "the GitHub remote MCP server via the harness gh-auth wrapper";
+    mcp.chromeDevtools.enable = lib.mkEnableOption "the Chrome DevTools MCP server via pinned npx";
+    mcp.codeReviewGraph.enable = lib.mkEnableOption "the code-review-graph MCP server via pinned uvx";
 
     mcp.mixpanel.regions = lib.mkOption {
       type = lib.types.listOf (
@@ -114,5 +116,41 @@ in
         type = "local";
         command = [ "${githubWrapper}/bin/github-mcp" ];
       };
+    })
+    // (lib.optionalAttrs (cfg.enable && cfg.mcp.chromeDevtools.enable) {
+      chrome-devtools = {
+        type = "local";
+        command = [
+          "${pkgs.nodejs}/bin/npx"
+          "-y"
+          "chrome-devtools-mcp@1.14.0"
+        ];
+      };
+    })
+    // (lib.optionalAttrs (cfg.enable && cfg.mcp.codeReviewGraph.enable) {
+      code-review-graph = {
+        type = "local";
+        command = [
+          "${pkgs.uv}/bin/uvx"
+          "code-review-graph@2.4.0"
+          "serve"
+        ];
+      };
+    })
+    // (lib.optionalAttrs (cfg.enable && cfg.plugins.aide.mcp.enable) {
+      aide = {
+        type = "local";
+        command = [
+          "${pkgs.bun}/bin/bunx"
+          "-y"
+          cfg.plugins.aide.pin
+          "mcp"
+        ];
+      };
     });
+
+  config.assertions = lib.optional (cfg.plugins.aide.mcp.enable && !cfg.plugins.aide.enable) {
+    assertion = !(cfg.plugins.aide.mcp.enable) || cfg.plugins.aide.enable;
+    message = "programs.opencode-harness.plugins.aide.mcp.enable requires plugins.aide.enable so the plugin and its MCP daemon share one pin.";
+  };
 }

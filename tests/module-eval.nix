@@ -102,6 +102,20 @@ let
     mcp.atlassian.enable = true;
     extraSettings.mcp.servers.atlassian.disabled = true;
   };
+  chromeDevtoolsOnly = mkEnabled { mcp.chromeDevtools.enable = true; };
+  codeReviewGraphOnly = mkEnabled { mcp.codeReviewGraph.enable = true; };
+  aideMcpOnly = mkEnabled {
+    plugins.aide.enable = true;
+    plugins.aide.mcp.enable = true;
+  };
+  aideMcpWithoutPlugin = mkEnabled {
+    plugins.aide.mcp.enable = true;
+  };
+  aideMcpMasterDisabled = mkEnabled {
+    enable = false;
+    plugins.aide.enable = true;
+    plugins.aide.mcp.enable = true;
+  };
 
   expectedV2AtlassianV1 = {
     type = "remote";
@@ -317,6 +331,12 @@ let
     ];
   };
 
+  expectedVersionPins = {
+    chromeDevtools = "chrome-devtools-mcp@1.14.0";
+    codeReviewGraph = "code-review-graph@2.4.0";
+    aide = "@jmylchreest/aide-plugin@0.1.15";
+  };
+
   # GitHub wrapper stubs (Task 3): token must reach npx via exported
   # environment, never argv. writeShellApplication prepends its runtimeInputs'
   # bin dirs inside the generated wrapper, so the fakes are injected through
@@ -398,6 +418,21 @@ let
     (home-manager.lib.homeManagerConfiguration {
       pkgs = linuxPkgs;
       modules = unsupportedModules;
+    }).activationPackage.drvPath
+  );
+  aideMcpWithoutPluginEval = builtins.tryEval (
+    (home-manager.lib.homeManagerConfiguration {
+      inherit pkgs;
+      modules = [
+        module
+        baseHome
+        {
+          programs.opencode-harness = {
+            enable = true;
+            plugins.aide.mcp.enable = true;
+          };
+        }
+      ];
     }).activationPackage.drvPath
   );
 
@@ -499,6 +534,45 @@ assert
       context7 = expectedV2Context7;
     };
   };
+assert
+  chromeDevtoolsOnly.config.programs.opencode.settings.mcp == {
+    servers.chrome-devtools = {
+      type = "local";
+      command = [
+        "${pkgs.nodejs}/bin/npx"
+        "-y"
+        expectedVersionPins.chromeDevtools
+      ];
+    };
+  };
+assert
+  codeReviewGraphOnly.config.programs.opencode.settings.mcp == {
+    servers.code-review-graph = {
+      type = "local";
+      command = [
+        "${pkgs.uv}/bin/uvx"
+        expectedVersionPins.codeReviewGraph
+        "serve"
+      ];
+    };
+  };
+assert
+  aideMcpOnly.config.programs.opencode.settings.mcp == {
+    servers.aide = {
+      type = "local";
+      command = [
+        "${pkgs.bun}/bin/bunx"
+        "-y"
+        expectedVersionPins.aide
+        "mcp"
+      ];
+    };
+  };
+assert
+  aideMcpOnly.config.programs.opencode.settings.plugin == [
+    "@jmylchreest/aide-plugin@0.1.15"
+  ];
+assert aideMcpMasterDisabled.config.programs.opencode.settings == { };
 assert !(noLsps.config.programs.opencode.settings ? lsp);
 assert pkgs.lib.intersectLists expectedLspPackages noLsps.config.home.packages == [ ];
 assert masterDisabled.config.programs.opencode.enable == false;
@@ -607,6 +681,7 @@ assert
   (builtins.head failedUnsupportedAssertions).message
   == "opencode-harness v0.3.0 supports only aarch64-darwin.";
 assert unsupported.success == false;
+assert aideMcpWithoutPluginEval.success == false;
 pkgs.runCommand "opencode-harness-module-eval" { } ''
   # Store paths alone do not prove that the selected executables exist.
   ${pkgs.lib.concatMapStringsSep "\n" (server: ''

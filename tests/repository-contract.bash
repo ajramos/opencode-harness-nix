@@ -56,6 +56,13 @@ grep -Fq -- '--transport http-only' packages/github-mcp.nix
 # word 'Authorization:${GITHUB_AUTH_HEADER}' — expanded by mcp-remote from the
 # exported env var, never by this shell (hence the escaped dollar below).
 grep -Fq "'Authorization:''\${GITHUB_AUTH_HEADER}'" packages/github-mcp.nix
+# Local-runner MCP pins (Task 4): store-path bin with pinned package tags,
+# so a tag bump is a contract change, not a silent drift. The Aide tag lives
+# only in plugins.aide.pin (aide.nix) — the single source shared by the
+# plugin list and the bunx MCP command — so that is the file pinned here.
+grep -Fq 'chrome-devtools-mcp@1.14.0' modules/opencode/mcp.nix
+grep -Fq 'code-review-graph@2.4.0' modules/opencode/mcp.nix
+grep -Fq '@jmylchreest/aide-plugin@0.1.15' modules/opencode/aide.nix
 # shellcheck disable=SC2016 # Markdown backticks are literal contract text.
 grep -Fq 'The original tab intentionally runs `session_new`, leaving a blank OpenCode session ready for another task; the conversation and history moved to the worktree tab rather than being deleted or reset.' README.md
 grep -Fq 'macos-26' .github/workflows/checks.yml
