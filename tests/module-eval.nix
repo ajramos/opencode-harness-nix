@@ -213,6 +213,37 @@ let
       "chat"
     ];
   };
+  # Hygiene-scan union case (name is historical): enables every MCP catalog
+  # option at once, so entriesAreClean below scans one server set containing
+  # every generated entry shape (remote and local).
+  allCatalogOff = mkEnabled {
+    mcp = {
+      atlassian.enable = true;
+      atlassianV1.enable = true;
+      sentry.enable = true;
+      posthog.enable = true;
+      claudeDocs.enable = true;
+      github.enable = true;
+      chromeDevtools.enable = true;
+      codeReviewGraph.enable = true;
+      mixpanel.regions = [
+        "us"
+        "eu"
+      ];
+      googleWorkspace.services = [
+        "drive"
+        "docs"
+        "sheets"
+        "slides"
+        "calendar"
+        "gmail"
+        "chat"
+      ];
+    };
+    context7.enable = true;
+    plugins.aide.enable = true;
+    plugins.aide.mcp.enable = true;
+  };
   # Parenthesise the whole tryEval: `.success` binds tighter than application,
   # and deepSeq forces the settings so the enum type check actually runs.
   invalidRegion =
@@ -455,6 +486,30 @@ let
     }).activationPackage.drvPath
   );
 
+  # Spec Section 4 hygiene: no generated entry may carry `enabled`, `headers`,
+  # or anything token/secret/apiKey-like. The allow-list is stricter than the
+  # forbidden list, so one scan covers it: any generated key outside these five
+  # fails. `disabled` is legal only when a consumer adds it via extraSettings
+  # (per-entry exact-equality asserts prove the generator never emits it), and
+  # generated entries never set `environment` at all.
+  allowedEntryKeys = [
+    "type"
+    "url"
+    "command"
+    "environment"
+    "disabled"
+  ];
+  entriesAreClean =
+    servers:
+    builtins.all (
+      name:
+      let
+        entry = servers.${name};
+      in
+      entry.type != null
+      && builtins.all (key: builtins.elem key allowedEntryKeys) (builtins.attrNames entry)
+    ) (builtins.attrNames servers);
+
   launcherPath = enabled.config.home.sessionVariables.OPENCODE_TERMINAL;
 in
 assert disabled.config.programs.opencode.enable == false;
@@ -553,6 +608,11 @@ assert
       context7 = expectedV2Context7;
     };
   };
+# Hygiene scans: the union case exercises every generated entry shape at once
+# (github is otherwise only covered by the wrapper stubs), and the template is
+# the shipped consumer configuration.
+assert entriesAreClean allCatalogOff.config.programs.opencode.settings.mcp.servers;
+assert entriesAreClean template.config.programs.opencode.settings.mcp.servers;
 assert
   chromeDevtoolsOnly.config.programs.opencode.settings.mcp == {
     servers.chrome-devtools = {
