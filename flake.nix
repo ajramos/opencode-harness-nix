@@ -48,6 +48,7 @@
         default = launcher;
         herdr-worktree-terminal = launcher;
         worktree-session = worktreePlugin;
+        github-mcp = pkgs.callPackage ./packages/github-mcp.nix { };
       };
 
       homeModules = {

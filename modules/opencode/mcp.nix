@@ -16,6 +16,7 @@ let
     type = "remote";
     url = "https://${service}mcp.googleapis.com/mcp/v1";
   };
+  githubWrapper = pkgs.callPackage ../../packages/github-mcp.nix { };
 in
 {
   options.programs.opencode-harness = {
@@ -24,6 +25,7 @@ in
     mcp.sentry.enable = lib.mkEnableOption "the Sentry remote MCP server";
     mcp.posthog.enable = lib.mkEnableOption "the PostHog remote MCP server";
     mcp.claudeDocs.enable = lib.mkEnableOption "the Claude Code Docs remote MCP server";
+    mcp.github.enable = lib.mkEnableOption "the GitHub remote MCP server via the harness gh-auth wrapper";
 
     mcp.mixpanel.regions = lib.mkOption {
       type = lib.types.listOf (
@@ -106,5 +108,11 @@ in
       map (service: {
         "${googleServerName service}" = googleEntry service;
       }) cfg.mcp.googleWorkspace.services
-    ));
+    ))
+    // (lib.optionalAttrs (cfg.enable && cfg.mcp.github.enable) {
+      github = {
+        type = "local";
+        command = [ "${githubWrapper}/bin/github-mcp" ];
+      };
+    });
 }

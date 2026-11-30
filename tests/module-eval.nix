@@ -317,6 +317,43 @@ let
     ];
   };
 
+  # GitHub wrapper stubs (Task 3): token must reach npx via exported
+  # environment, never argv. writeShellApplication prepends its runtimeInputs'
+  # bin dirs inside the generated wrapper, so the fakes are injected through
+  # the package parameters (they land in runtimeInputs and win over PATH).
+  # writeShellScriptBin, not writeShellScript: the wrapper's PATH entry is
+  # "<input>/bin", so a fake must expose $out/bin/gh to be found at all.
+  fakeGh = pkgs.writeShellScriptBin "gh" ''
+    if [ "$1" = "auth" ] && [ "$2" = "token" ]; then
+      echo "$FAKE_GH_TOKEN"
+      exit 0
+    fi
+    exit 1
+  '';
+  fakeGhFailing = pkgs.writeShellScriptBin "gh" ''
+    exit 1
+  '';
+  fakeNpx = pkgs.writeShellScript "npx" ''
+    echo "$@" >> "$NPX_ARGV_LOG"
+    if [ -z "''${GITHUB_AUTH_HEADER:-}" ]; then
+      echo "GITHUB_AUTH_HEADER was not exported to npx" >&2
+      exit 1
+    fi
+    exit 0
+  '';
+  fakeNodejsBin = pkgs.runCommand "fake-nodejs-bin" { } ''
+    mkdir -p $out/bin
+    ln -s ${fakeNpx} $out/bin/npx
+  '';
+  githubMcpTest = pkgs.callPackage ../packages/github-mcp.nix {
+    gh = fakeGh;
+    nodejs = fakeNodejsBin;
+  };
+  githubMcpRefusesWithoutGh = pkgs.callPackage ../packages/github-mcp.nix {
+    gh = fakeGhFailing;
+    nodejs = fakeNodejsBin;
+  };
+
   enabled = mkEnabled {
     plugins = {
       contextMode.enable = true;
@@ -575,5 +612,28 @@ pkgs.runCommand "opencode-harness-module-eval" { } ''
   ${pkgs.lib.concatMapStringsSep "\n" (server: ''
     test -x ${pkgs.lib.escapeShellArg (builtins.head server.command)}
   '') (builtins.attrValues template.config.programs.opencode.settings.lsp)}
+
+  # GitHub wrapper: token must reach npx via exported environment, never argv.
+  export FAKE_GH_TOKEN="fake-token-do-not-log"
+  export NPX_ARGV_LOG="$TMPDIR/argv.log"
+  : > "$NPX_ARGV_LOG"
+  ${githubMcpTest}/bin/github-mcp
+  grep -Fq 'Authorization:''${GITHUB_AUTH_HEADER}' "$NPX_ARGV_LOG"
+  if grep -Fq 'fake-token-do-not-log' "$NPX_ARGV_LOG"; then
+    echo "GitHub token value leaked into argv" >&2
+    exit 1
+  fi
+  if grep -Fq 'Bearer' "$NPX_ARGV_LOG"; then
+    echo "Wrapper must expand GITHUB_AUTH_HEADER itself, not interpolate a token" >&2
+    exit 1
+  fi
+
+  # gh not signed in: wrapper must fail with the documented message.
+  if ${githubMcpRefusesWithoutGh}/bin/github-mcp 2>"$TMPDIR/err.log"; then
+    echo "Wrapper unexpectedly succeeded without a signed-in gh" >&2
+    exit 1
+  fi
+  grep -Fq 'gh auth login' "$TMPDIR/err.log"
+
   touch $out
 ''

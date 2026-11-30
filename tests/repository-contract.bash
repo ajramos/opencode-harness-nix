@@ -12,6 +12,7 @@ required=(
   templates/darwin/.gitignore
   modules/opencode/context7.nix
   modules/opencode/mcp.nix
+  packages/github-mcp.nix
   packages/worktree-session.nix
   packages/patch-worktree-session.mjs
   packages/worktree-safety.mjs
@@ -44,6 +45,17 @@ grep -Fq 'https://mcp-eu.mixpanel.com/mcp' modules/opencode/mcp.nix
 grep -Fq 'https://mcp.posthog.com/mcp' modules/opencode/mcp.nix
 grep -Fq 'https://code.claude.com/docs/mcp' modules/opencode/mcp.nix
 grep -Fq 'gmailmcp.googleapis.com/mcp/v1' modules/opencode/mcp.nix
+# GitHub wrapper pins (Task 3): the token reaches npx via exported environment
+# only — never in argv, so the pinned argv strings are one line of the wrapper.
+grep -Fq 'npx -y mcp-remote@0.17.2' packages/github-mcp.nix
+grep -Fq 'https://api.githubcopilot.com/mcp/' packages/github-mcp.nix
+# The pattern starts with '-', so terminate grep's option parsing first.
+grep -Fq -- '--transport http-only' packages/github-mcp.nix
+# The doubled '' quote is Nix-source text: in a Nix '' string, ''${ is an
+# escaped literal ${, so the generated script contains the single-quoted shell
+# word 'Authorization:${GITHUB_AUTH_HEADER}' — expanded by mcp-remote from the
+# exported env var, never by this shell (hence the escaped dollar below).
+grep -Fq "'Authorization:''\${GITHUB_AUTH_HEADER}'" packages/github-mcp.nix
 # shellcheck disable=SC2016 # Markdown backticks are literal contract text.
 grep -Fq 'The original tab intentionally runs `session_new`, leaving a blank OpenCode session ready for another task; the conversation and history moved to the worktree tab rather than being deleted or reset.' README.md
 grep -Fq 'macos-26' .github/workflows/checks.yml
@@ -76,6 +88,13 @@ if grep -r -E -o --exclude=.git --exclude-dir=.git --exclude-dir=.superpowers \
   '/Users/[[:alnum:]_.-]+' . \
   | grep -v -E ':/Users/(your-username|test-user)$'; then
   printf 'personal absolute path found in public implementation\n' >&2
+  exit 1
+fi
+
+# GitHub token safety (Task 3): no token literal may live in the tree; the
+# wrapper reads gh's token at runtime and hands it to npx via environment.
+if grep -R -E -n --exclude-dir=.git 'GITHUB_TOKEN|ghp_[A-Za-z0-9]{20,}' packages modules templates; then
+  printf 'GitHub token literal found; wrapper must read tokens at runtime only\n' >&2
   exit 1
 fi
 
