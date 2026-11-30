@@ -37,6 +37,26 @@ grep -Fq 'Do not change it casually after activation' README.md
 grep -Fq 'home-manager switch -b pre-opencode-harness --flake path:.' README.md
 grep -Fq 'https://mcp.context7.com/mcp/oauth' README.md
 grep -Fq 'no OAuth token, API key, or generated credential enters the Nix store or this repository' README.md
+# MCP Catalog documentation (Task 6): the section, its required sentences, and
+# the V2 override example are pinned so the catalog cannot silently disappear
+# from the docs; the template/private example greps pin the shipped config.
+# (The atlassianV1 grep is corrected from the brief's literal
+# 'mcp.servers.atlassianV1.enable = true;': mcp.servers.* is the generated
+# settings path, not a module option — the real option path is mcp.atlassianV1,
+# consistent with the googleWorkspace/mixpanel option-path greps below.)
+grep -Fq '## MCP Catalog' README.md
+grep -Fq 'mcp.servers.atlassian.disabled = true;' README.md
+grep -Fq 'opencode mcp auth' README.md
+grep -Fq 'gh auth login' README.md
+grep -Fq 'Slack' README.md
+grep -Fq 'mcp.atlassianV1.enable = true;' templates/darwin/home.nix
+grep -Fq 'mcp.googleWorkspace.services' templates/darwin/home.nix
+grep -Fq 'mcp.mixpanel.regions' templates/darwin/home.nix
+grep -Fq 'chromeDevtools.enable = true;' templates/darwin/home.nix
+grep -Fq 'codeReviewGraph.enable = true;' templates/darwin/home.nix
+grep -Fq 'github.enable = true;' templates/darwin/home.nix
+grep -Fq 'mcp.servers.private-service = {' templates/darwin/private.nix.example
+grep -Fq 'disabled = true' README.md
 grep -Fq 'context7.enable = true;' templates/darwin/home.nix
 # MCP catalog endpoints pinned by the repository contract (Task 2):
 grep -Fq 'https://mcp.atlassian.com/v1/mcp' modules/opencode/mcp.nix

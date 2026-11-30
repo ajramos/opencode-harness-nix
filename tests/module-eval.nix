@@ -362,6 +362,62 @@ let
     ];
   };
 
+  # The exact wrapper derivation mcp.nix builds with the same callPackage
+  # against the same pkgs, so interpolating this store path yields the same
+  # string the generated github command carries.
+  templateGithubWrapper = pkgs.callPackage ../packages/github-mcp.nix { };
+
+  # Maintainer template expectation (spec Section 4): the full catalog —
+  # 19 servers (8 remote + 7 Google + 4 local), one attribute each. Local
+  # entries embed Nix store paths, so their commands are rebuilt from the
+  # same expressions the module uses rather than literal strings.
+  templateMcpServers = {
+    atlassian = expectedV2Atlassian;
+    atlassian-v1 = expectedV2AtlassianV1;
+    context7 = expectedV2Context7;
+    sentry = expectedV2Sentry;
+    mixpanel = expectedV2Mixpanel;
+    mixpanel-eu = expectedV2MixpanelEu;
+    posthog = expectedV2Posthog;
+    claude-docs = expectedV2ClaudeDocs;
+    gmail = expectedV2Google.gmail;
+    "google-drive" = expectedV2Google.drive;
+    "google-docs" = expectedV2Google.docs;
+    "google-sheets" = expectedV2Google.sheets;
+    "google-slides" = expectedV2Google.slides;
+    "google-calendar" = expectedV2Google.calendar;
+    "google-chat" = expectedV2Google.chat;
+    github = {
+      type = "local";
+      command = [ "${templateGithubWrapper}/bin/github-mcp" ];
+    };
+    chrome-devtools = {
+      type = "local";
+      command = [
+        "${pkgs.nodejs}/bin/npx"
+        "-y"
+        "chrome-devtools-mcp@1.14.0"
+      ];
+    };
+    code-review-graph = {
+      type = "local";
+      command = [
+        "${pkgs.uv}/bin/uvx"
+        "code-review-graph@2.4.0"
+        "serve"
+      ];
+    };
+    aide = {
+      type = "local";
+      command = [
+        "${pkgs.bun}/bin/bunx"
+        "-y"
+        "@jmylchreest/aide-plugin@0.1.15"
+        "mcp"
+      ];
+    };
+  };
+
   expectedVersionPins = {
     chromeDevtools = "chrome-devtools-mcp@1.14.0";
     codeReviewGraph = "code-review-graph@2.4.0";
@@ -603,10 +659,7 @@ assert invalidRegion == false;
 assert invalidService == false;
 assert
   template.config.programs.opencode.settings.mcp == {
-    servers = {
-      atlassian = expectedV2Atlassian;
-      context7 = expectedV2Context7;
-    };
+    servers = templateMcpServers;
   };
 # Hygiene scans: the union case exercises every generated entry shape at once
 # (github is otherwise only covered by the wrapper stubs), and the template is

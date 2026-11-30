@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here.
 
+## [0.3.0] - 2026-11-29
+
+### Changed (BREAKING)
+
+- MCP configuration now uses the OpenCode V2 shape: rename `extraSettings.mcp.<name>` to `extraSettings.mcp.servers.<name>`, and replace `enabled = false` with `disabled = true`. Generated entries no longer contain `enabled`.
+
+### Added
+
+- MCP catalog options under `programs.opencode-harness.mcp.*`: Atlassian (v2), Atlassian v1, Sentry, Mixpanel (us/eu), PostHog, Google Workspace (seven services), Claude Docs, GitHub (gh-token wrapper, token never in argv), Chrome DevTools (npx, pinned 1.14.0), code-review-graph (uvx, pinned 2.4.0), Aide MCP daemon (bunx, pinned 0.1.15, requires `plugins.aide.enable`).
+- `packages/github-mcp.nix` wrapper and `packages.aarch64-darwin.github-mcp` flake output.
+
+### Migration
+
+1. Rename every `extraSettings.mcp.<server>` key to `extraSettings.mcp.servers.<server>`.
+2. Replace `enabled = false` on a generated server with `disabled = true`.
+3. Generated remote servers are `{ type = "remote"; url; }` — remove any `enabled = true` you copied from old config; V2 servers connect by default.
+4. The harness `mcp.atlassian.enable` option is unchanged; Context7 keeps its endpoint and gains no new options.
+
 ## [0.2.0] - 2026-09-07
 
 ### Added
