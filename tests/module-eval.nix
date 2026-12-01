@@ -68,17 +68,19 @@ let
   context7Only = mkEnabled { context7.enable = true; };
   context7WithExtraSettings = mkEnabled {
     context7.enable = true;
-    extraSettings.mcp.private = {
+    extraSettings.mcp.servers.private = {
       type = "remote";
       url = "https://mcp.example.invalid/mcp";
-      enabled = true;
     };
   };
 
-  expectedAtlassian = {
+  expectedV2Atlassian = {
     type = "remote";
     url = "https://mcp.atlassian.com/v2/mcp";
-    enabled = true;
+  };
+  expectedV2Context7 = {
+    type = "remote";
+    url = "https://mcp.context7.com/mcp/oauth";
   };
   atlassianOnly = mkEnabled { mcp.atlassian.enable = true; };
   atlassianOff = mkEnabled { mcp.atlassian.enable = false; };
@@ -88,7 +90,7 @@ let
   };
   overriddenAtlassian = mkEnabled {
     mcp.atlassian.enable = true;
-    extraSettings.mcp = {
+    extraSettings.mcp.servers = {
       atlassian.url = "https://example.com/mcp";
       custom = {
         type = "remote";
@@ -98,8 +100,165 @@ let
   };
   disabledAtlassian = mkEnabled {
     mcp.atlassian.enable = true;
-    extraSettings.mcp.atlassian.enabled = false;
+    extraSettings.mcp.servers.atlassian.disabled = true;
   };
+  chromeDevtoolsOnly = mkEnabled { mcp.chromeDevtools.enable = true; };
+  codeReviewGraphOnly = mkEnabled { mcp.codeReviewGraph.enable = true; };
+  aideMcpOnly = mkEnabled {
+    plugins.aide.enable = true;
+    plugins.aide.mcp.enable = true;
+  };
+  aideMcpWithoutPlugin = mkEnabled {
+    plugins.aide.mcp.enable = true;
+  };
+  aideMcpMasterDisabled = mkEnabled {
+    enable = false;
+    plugins.aide.enable = true;
+    plugins.aide.mcp.enable = true;
+  };
+
+  expectedV2AtlassianV1 = {
+    type = "remote";
+    url = "https://mcp.atlassian.com/v1/mcp";
+  };
+  expectedV2Sentry = {
+    type = "remote";
+    url = "https://mcp.sentry.dev/mcp";
+  };
+  expectedV2Mixpanel = {
+    type = "remote";
+    url = "https://mcp.mixpanel.com/mcp";
+  };
+  expectedV2MixpanelEu = {
+    type = "remote";
+    url = "https://mcp-eu.mixpanel.com/mcp";
+  };
+  expectedV2Posthog = {
+    type = "remote";
+    url = "https://mcp.posthog.com/mcp";
+  };
+  expectedV2ClaudeDocs = {
+    type = "remote";
+    url = "https://code.claude.com/docs/mcp";
+  };
+  expectedV2Google = {
+    drive = {
+      type = "remote";
+      url = "https://drivemcp.googleapis.com/mcp/v1";
+    };
+    docs = {
+      type = "remote";
+      url = "https://docsmcp.googleapis.com/mcp/v1";
+    };
+    sheets = {
+      type = "remote";
+      url = "https://sheetsmcp.googleapis.com/mcp/v1";
+    };
+    slides = {
+      type = "remote";
+      url = "https://slidesmcp.googleapis.com/mcp/v1";
+    };
+    calendar = {
+      type = "remote";
+      url = "https://calendarmcp.googleapis.com/mcp/v1";
+    };
+    gmail = {
+      type = "remote";
+      url = "https://gmailmcp.googleapis.com/mcp/v1";
+    };
+    chat = {
+      type = "remote";
+      url = "https://chatmcp.googleapis.com/mcp/v1";
+    };
+  };
+
+  simpleRemoteOnly = [
+    (mkEnabled { mcp.atlassianV1.enable = true; })
+    (mkEnabled { mcp.sentry.enable = true; })
+    (mkEnabled { mcp.posthog.enable = true; })
+    (mkEnabled { mcp.claudeDocs.enable = true; })
+    (mkEnabled { mcp.googleWorkspace.services = [ "drive" ]; })
+    (mkEnabled { mcp.googleWorkspace.services = [ "gmail" ]; })
+    (mkEnabled { mcp.googleWorkspace.services = [ "chat" ]; })
+    (mkEnabled { mcp.mixpanel.regions = [ "us" ]; })
+    (mkEnabled { mcp.mixpanel.regions = [ "eu" ]; })
+  ];
+  simpleRemoteServers = [
+    { atlassian-v1 = expectedV2AtlassianV1; }
+    { sentry = expectedV2Sentry; }
+    { posthog = expectedV2Posthog; }
+    { claude-docs = expectedV2ClaudeDocs; }
+    { "google-drive" = expectedV2Google.drive; }
+    { gmail = expectedV2Google.gmail; }
+    { "google-chat" = expectedV2Google.chat; }
+    { mixpanel = expectedV2Mixpanel; }
+    { mixpanel-eu = expectedV2MixpanelEu; }
+  ];
+
+  mixpanelBothRegions = mkEnabled {
+    mcp.mixpanel.regions = [
+      "us"
+      "eu"
+    ];
+  };
+  mixpanelNoRegions = mkEnabled { mcp.mixpanel.regions = [ ]; };
+  googleAllServices = mkEnabled {
+    mcp.googleWorkspace.services = [
+      "drive"
+      "docs"
+      "sheets"
+      "slides"
+      "calendar"
+      "gmail"
+      "chat"
+    ];
+  };
+  # Hygiene-scan union case: enables every MCP catalog option at once, so
+  # entriesAreClean below scans one server set containing every generated
+  # entry shape (remote and local).
+  allCatalogOn = mkEnabled {
+    mcp = {
+      atlassian.enable = true;
+      atlassianV1.enable = true;
+      sentry.enable = true;
+      posthog.enable = true;
+      claudeDocs.enable = true;
+      github.enable = true;
+      chromeDevtools.enable = true;
+      codeReviewGraph.enable = true;
+      mixpanel.regions = [
+        "us"
+        "eu"
+      ];
+      googleWorkspace.services = [
+        "drive"
+        "docs"
+        "sheets"
+        "slides"
+        "calendar"
+        "gmail"
+        "chat"
+      ];
+    };
+    context7.enable = true;
+    plugins.aide.enable = true;
+    plugins.aide.mcp.enable = true;
+  };
+  # Parenthesise the whole tryEval: `.success` binds tighter than application,
+  # and deepSeq forces the settings so the enum type check actually runs.
+  invalidRegion =
+    (builtins.tryEval (
+      builtins.deepSeq (mkEnabled { mcp.mixpanel.regions = [ "uk" ]; }).config.programs.opencode.settings
+        true
+    )).success;
+  invalidService =
+    (builtins.tryEval (
+      builtins.deepSeq
+        (mkEnabled {
+          mcp.googleWorkspace.services = [ "maps" ];
+        }).config.programs.opencode.settings
+        true
+    )).success;
 
   expectedLsps = {
     nix = {
@@ -203,6 +362,105 @@ let
     ];
   };
 
+  # The exact wrapper derivation mcp.nix builds with the same callPackage
+  # against the same pkgs, so interpolating this store path yields the same
+  # string the generated github command carries.
+  templateGithubWrapper = pkgs.callPackage ../packages/github-mcp.nix { };
+
+  # Maintainer template expectation (spec Section 4): the full catalog —
+  # 19 servers (8 remote + 7 Google + 4 local), one attribute each. Local
+  # entries embed Nix store paths, so their commands are rebuilt from the
+  # same expressions the module uses rather than literal strings.
+  templateMcpServers = {
+    atlassian = expectedV2Atlassian;
+    atlassian-v1 = expectedV2AtlassianV1;
+    context7 = expectedV2Context7;
+    sentry = expectedV2Sentry;
+    mixpanel = expectedV2Mixpanel;
+    mixpanel-eu = expectedV2MixpanelEu;
+    posthog = expectedV2Posthog;
+    claude-docs = expectedV2ClaudeDocs;
+    gmail = expectedV2Google.gmail;
+    "google-drive" = expectedV2Google.drive;
+    "google-docs" = expectedV2Google.docs;
+    "google-sheets" = expectedV2Google.sheets;
+    "google-slides" = expectedV2Google.slides;
+    "google-calendar" = expectedV2Google.calendar;
+    "google-chat" = expectedV2Google.chat;
+    github = {
+      type = "local";
+      command = [ "${templateGithubWrapper}/bin/github-mcp" ];
+    };
+    chrome-devtools = {
+      type = "local";
+      command = [
+        "${pkgs.nodejs}/bin/npx"
+        "-y"
+        "chrome-devtools-mcp@1.14.0"
+      ];
+    };
+    code-review-graph = {
+      type = "local";
+      command = [
+        "${pkgs.uv}/bin/uvx"
+        "code-review-graph@2.4.0"
+        "serve"
+      ];
+    };
+    aide = {
+      type = "local";
+      command = [
+        "${pkgs.bun}/bin/bunx"
+        "-y"
+        "@jmylchreest/aide-plugin@0.1.15"
+        "mcp"
+      ];
+    };
+  };
+
+  expectedVersionPins = {
+    chromeDevtools = "chrome-devtools-mcp@1.14.0";
+    codeReviewGraph = "code-review-graph@2.4.0";
+    aide = "@jmylchreest/aide-plugin@0.1.15";
+  };
+
+  # GitHub wrapper stubs (Task 3): token must reach npx via exported
+  # environment, never argv. writeShellApplication prepends its runtimeInputs'
+  # bin dirs inside the generated wrapper, so the fakes are injected through
+  # the package parameters (they land in runtimeInputs and win over PATH).
+  # writeShellScriptBin, not writeShellScript: the wrapper's PATH entry is
+  # "<input>/bin", so a fake must expose $out/bin/gh to be found at all.
+  fakeGh = pkgs.writeShellScriptBin "gh" ''
+    if [ "$1" = "auth" ] && [ "$2" = "token" ]; then
+      echo "$FAKE_GH_TOKEN"
+      exit 0
+    fi
+    exit 1
+  '';
+  fakeGhFailing = pkgs.writeShellScriptBin "gh" ''
+    exit 1
+  '';
+  fakeNpx = pkgs.writeShellScript "npx" ''
+    echo "$@" >> "$NPX_ARGV_LOG"
+    if [ -z "''${GITHUB_AUTH_HEADER:-}" ]; then
+      echo "GITHUB_AUTH_HEADER was not exported to npx" >&2
+      exit 1
+    fi
+    exit 0
+  '';
+  fakeNodejsBin = pkgs.runCommand "fake-nodejs-bin" { } ''
+    mkdir -p $out/bin
+    ln -s ${fakeNpx} $out/bin/npx
+  '';
+  githubMcpTest = pkgs.callPackage ../packages/github-mcp.nix {
+    gh = fakeGh;
+    nodejs = fakeNodejsBin;
+  };
+  githubMcpRefusesWithoutGh = pkgs.callPackage ../packages/github-mcp.nix {
+    gh = fakeGhFailing;
+    nodejs = fakeNodejsBin;
+  };
+
   enabled = mkEnabled {
     plugins = {
       contextMode.enable = true;
@@ -249,6 +507,64 @@ let
       modules = unsupportedModules;
     }).activationPackage.drvPath
   );
+  aideMcpWithoutPluginEval = builtins.tryEval (
+    (home-manager.lib.homeManagerConfiguration {
+      inherit pkgs;
+      modules = [
+        module
+        baseHome
+        {
+          programs.opencode-harness = {
+            enable = true;
+            plugins.aide.mcp.enable = true;
+          };
+        }
+      ];
+    }).activationPackage.drvPath
+  );
+  # Mirror of aideMcpWithoutPluginEval with the master switch off: importing
+  # the module without using the harness must never block activation, so the
+  # drift assertion has to sleep when cfg.enable is false.
+  aideMcpDriftMasterDisabledEval = builtins.tryEval (
+    (home-manager.lib.homeManagerConfiguration {
+      inherit pkgs;
+      modules = [
+        module
+        baseHome
+        {
+          programs.opencode-harness = {
+            enable = false;
+            plugins.aide.enable = false;
+            plugins.aide.mcp.enable = true;
+          };
+        }
+      ];
+    }).activationPackage.drvPath
+  );
+
+  # Spec Section 4 hygiene: no generated entry may carry `enabled`, `headers`,
+  # or anything token/secret/apiKey-like. The allow-list is stricter than the
+  # forbidden list, so one scan covers it: any generated key outside these five
+  # fails. `disabled` is legal only when a consumer adds it via extraSettings
+  # (per-entry exact-equality asserts prove the generator never emits it), and
+  # generated entries never set `environment` at all.
+  allowedEntryKeys = [
+    "type"
+    "url"
+    "command"
+    "environment"
+    "disabled"
+  ];
+  entriesAreClean =
+    servers:
+    builtins.all (
+      name:
+      let
+        entry = servers.${name};
+      in
+      entry.type != null
+      && builtins.all (key: builtins.elem key allowedEntryKeys) (builtins.attrNames entry)
+    ) (builtins.attrNames servers);
 
   launcherPath = enabled.config.home.sessionVariables.OPENCODE_TERMINAL;
 in
@@ -257,27 +573,138 @@ assert disabled.config.programs.opencode.settings == { };
 assert !(disabled.config.home.sessionVariables ? OPENCODE_TERMINAL);
 assert !(noLsps.config.programs.opencode.settings ? mcp);
 assert !(atlassianOff.config.programs.opencode.settings ? mcp);
-assert atlassianOnly.config.programs.opencode.settings.mcp == { atlassian = expectedAtlassian; };
+assert
+  atlassianOnly.config.programs.opencode.settings.mcp == {
+    servers.atlassian = expectedV2Atlassian;
+  };
 assert atlassianOnly.config.home.packages == noLsps.config.home.packages;
 assert atlassianMasterDisabled.config.programs.opencode.enable == false;
 assert atlassianMasterDisabled.config.programs.opencode.settings == { };
 assert atlassianMasterDisabled.config.home.packages == disabled.config.home.packages;
 assert
   overriddenAtlassian.config.programs.opencode.settings.mcp == {
-    atlassian = expectedAtlassian // {
-      url = "https://example.com/mcp";
-    };
-    custom = {
-      type = "remote";
-      url = "https://example.com/custom";
+    servers = {
+      atlassian = expectedV2Atlassian // {
+        url = "https://example.com/mcp";
+      };
+      custom = {
+        type = "remote";
+        url = "https://example.com/custom";
+      };
     };
   };
 assert
-  disabledAtlassian.config.programs.opencode.settings.mcp.atlassian == expectedAtlassian
-  // {
-    enabled = false;
+  disabledAtlassian.config.programs.opencode.settings.mcp == {
+    servers.atlassian = expectedV2Atlassian // {
+      disabled = true;
+    };
   };
-assert template.config.programs.opencode.settings.mcp.atlassian == expectedAtlassian;
+assert
+  (builtins.elemAt simpleRemoteOnly 0).config.programs.opencode.settings.mcp == {
+    servers.atlassian-v1 = expectedV2AtlassianV1;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 1).config.programs.opencode.settings.mcp == {
+    servers.sentry = expectedV2Sentry;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 2).config.programs.opencode.settings.mcp == {
+    servers.posthog = expectedV2Posthog;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 3).config.programs.opencode.settings.mcp == {
+    servers.claude-docs = expectedV2ClaudeDocs;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 4).config.programs.opencode.settings.mcp == {
+    servers."google-drive" = expectedV2Google.drive;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 5).config.programs.opencode.settings.mcp == {
+    servers.gmail = expectedV2Google.gmail;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 6).config.programs.opencode.settings.mcp == {
+    servers."google-chat" = expectedV2Google.chat;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 7).config.programs.opencode.settings.mcp == {
+    servers.mixpanel = expectedV2Mixpanel;
+  };
+assert
+  (builtins.elemAt simpleRemoteOnly 8).config.programs.opencode.settings.mcp == {
+    servers.mixpanel-eu = expectedV2MixpanelEu;
+  };
+assert
+  mixpanelBothRegions.config.programs.opencode.settings.mcp == {
+    servers = {
+      mixpanel = expectedV2Mixpanel;
+      mixpanel-eu = expectedV2MixpanelEu;
+    };
+  };
+assert !(mixpanelNoRegions.config.programs.opencode.settings ? mcp);
+assert
+  googleAllServices.config.programs.opencode.settings.mcp == {
+    servers = {
+      "google-drive" = expectedV2Google.drive;
+      "google-docs" = expectedV2Google.docs;
+      "google-sheets" = expectedV2Google.sheets;
+      "google-slides" = expectedV2Google.slides;
+      "google-calendar" = expectedV2Google.calendar;
+      gmail = expectedV2Google.gmail;
+      "google-chat" = expectedV2Google.chat;
+    };
+  };
+assert invalidRegion == false;
+assert invalidService == false;
+assert
+  template.config.programs.opencode.settings.mcp == {
+    servers = templateMcpServers;
+  };
+# Hygiene scans: the union case exercises every generated entry shape at once
+# (github is otherwise only covered by the wrapper stubs), and the template is
+# the shipped consumer configuration.
+assert entriesAreClean allCatalogOn.config.programs.opencode.settings.mcp.servers;
+assert entriesAreClean template.config.programs.opencode.settings.mcp.servers;
+assert
+  chromeDevtoolsOnly.config.programs.opencode.settings.mcp == {
+    servers.chrome-devtools = {
+      type = "local";
+      command = [
+        "${pkgs.nodejs}/bin/npx"
+        "-y"
+        expectedVersionPins.chromeDevtools
+      ];
+    };
+  };
+assert
+  codeReviewGraphOnly.config.programs.opencode.settings.mcp == {
+    servers.code-review-graph = {
+      type = "local";
+      command = [
+        "${pkgs.uv}/bin/uvx"
+        expectedVersionPins.codeReviewGraph
+        "serve"
+      ];
+    };
+  };
+assert
+  aideMcpOnly.config.programs.opencode.settings.mcp == {
+    servers.aide = {
+      type = "local";
+      command = [
+        "${pkgs.bun}/bin/bunx"
+        "-y"
+        expectedVersionPins.aide
+        "mcp"
+      ];
+    };
+  };
+assert
+  aideMcpOnly.config.programs.opencode.settings.plugin == [
+    "@jmylchreest/aide-plugin@0.1.15"
+  ];
+assert aideMcpMasterDisabled.config.programs.opencode.settings == { };
 assert !(noLsps.config.programs.opencode.settings ? lsp);
 assert pkgs.lib.intersectLists expectedLspPackages noLsps.config.home.packages == [ ];
 assert masterDisabled.config.programs.opencode.enable == false;
@@ -361,19 +788,18 @@ assert
     worktreePlugin
   ];
 assert
-  context7Only.config.programs.opencode.settings.mcp.context7 == {
-    type = "remote";
-    url = "https://mcp.context7.com/mcp/oauth";
-    enabled = true;
+  context7Only.config.programs.opencode.settings.mcp == {
+    servers.context7 = expectedV2Context7;
   };
 assert
-  context7WithExtraSettings.config.programs.opencode.settings.mcp.context7
-  == context7Only.config.programs.opencode.settings.mcp.context7;
-assert
-  context7WithExtraSettings.config.programs.opencode.settings.mcp.private == {
-    type = "remote";
-    url = "https://mcp.example.invalid/mcp";
-    enabled = true;
+  context7WithExtraSettings.config.programs.opencode.settings.mcp == {
+    servers = {
+      context7 = expectedV2Context7;
+      private = {
+        type = "remote";
+        url = "https://mcp.example.invalid/mcp";
+      };
+    };
   };
 assert enabled.config.programs.opencode.enable;
 assert enabled.config.programs.opencode.settings.autoupdate;
@@ -385,12 +811,37 @@ assert
 assert builtins.length failedUnsupportedAssertions == 1;
 assert
   (builtins.head failedUnsupportedAssertions).message
-  == "opencode-harness v0.2.0 supports only aarch64-darwin.";
+  == "opencode-harness v0.3.0 supports only aarch64-darwin.";
 assert unsupported.success == false;
+assert aideMcpWithoutPluginEval.success == false;
+assert aideMcpDriftMasterDisabledEval.success == true;
 pkgs.runCommand "opencode-harness-module-eval" { } ''
   # Store paths alone do not prove that the selected executables exist.
   ${pkgs.lib.concatMapStringsSep "\n" (server: ''
     test -x ${pkgs.lib.escapeShellArg (builtins.head server.command)}
   '') (builtins.attrValues template.config.programs.opencode.settings.lsp)}
+
+  # GitHub wrapper: token must reach npx via exported environment, never argv.
+  export FAKE_GH_TOKEN="fake-token-do-not-log"
+  export NPX_ARGV_LOG="$TMPDIR/argv.log"
+  : > "$NPX_ARGV_LOG"
+  ${githubMcpTest}/bin/github-mcp
+  grep -Fq 'Authorization:''${GITHUB_AUTH_HEADER}' "$NPX_ARGV_LOG"
+  if grep -Fq 'fake-token-do-not-log' "$NPX_ARGV_LOG"; then
+    echo "GitHub token value leaked into argv" >&2
+    exit 1
+  fi
+  if grep -Fq 'Bearer' "$NPX_ARGV_LOG"; then
+    echo "Wrapper must expand GITHUB_AUTH_HEADER itself, not interpolate a token" >&2
+    exit 1
+  fi
+
+  # gh not signed in: wrapper must fail with the documented message.
+  if ${githubMcpRefusesWithoutGh}/bin/github-mcp 2>"$TMPDIR/err.log"; then
+    echo "Wrapper unexpectedly succeeded without a signed-in gh" >&2
+    exit 1
+  fi
+  grep -Fq 'gh auth login' "$TMPDIR/err.log"
+
   touch $out
 ''

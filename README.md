@@ -35,6 +35,7 @@ Add `github:ajramos/opencode-harness-nix` as an input, make its `nixpkgs` and `h
 programs.opencode-harness = {
   enable = true;
   mcp.atlassian.enable = true;
+  mcp.sentry.enable = true;
   context7.enable = true;
   plugins = {
     contextMode.enable = true;
@@ -92,19 +93,47 @@ Commands, `env`, and extensions can also be overridden. Set `extraSettings.lsp =
 
 These options install language servers and their required runtime dependencies, not a project's development toolchain. Project runtimes, compilers, dependencies, and formatter choices remain the responsibility of each project's development environment. Built-in IDs preserve OpenCode's root detection; JSON uses the project directory and handles `.json` and `.jsonc`.
 
-## Atlassian MCP
+## MCP Catalog
 
-The Darwin starter template enables the [official Atlassian Rovo MCP server](https://github.com/atlassian/atlassian-mcp-server) at `https://mcp.atlassian.com/v2/mcp`. For module consumers, `programs.opencode-harness.mcp.atlassian.enable` defaults to `false`. Enabling it generates a remote OpenCode MCP entry named `atlassian`, with no local server package or credentials in the Nix configuration.
+The Darwin starter template enables the full MCP catalog; every option is opt-in for module consumers under `programs.opencode-harness.mcp.*` (all default off). The table lists each option, the server name(s) it generates, and the endpoint or command it configures. Remote servers are OpenCode V2 `{ type = "remote"; url; }` entries; local servers run pinned tools from absolute Nix store paths, not PATH.
 
-Public endpoint does not mean anonymous access. Each user must authenticate with their own Atlassian account; existing product permissions and organization/admin access policies still apply. [OpenCode handles OAuth automatically](https://opencode.ai/docs/mcp-servers/#oauth), or you can explicitly authenticate after activating your configuration:
+| Option | Server name(s) | Endpoint / Command |
+| --- | --- | --- |
+| `mcp.atlassian.enable` | `atlassian` | remote `https://mcp.atlassian.com/v2/mcp` |
+| `mcp.atlassianV1.enable` | `atlassian-v1` | remote `https://mcp.atlassian.com/v1/mcp` (deprecated upstream; offered because it exposes tools the V2 server lacks) |
+| `mcp.sentry.enable` | `sentry` | remote `https://mcp.sentry.dev/mcp` |
+| `mcp.mixpanel.regions` (`"us"`, `"eu"`; default `[ ]`) | `mixpanel`, `mixpanel-eu` | remote `https://mcp.mixpanel.com/mcp`, `https://mcp-eu.mixpanel.com/mcp` |
+| `mcp.posthog.enable` | `posthog` | remote `https://mcp.posthog.com/mcp` |
+| `mcp.googleWorkspace.services` (list of `drive`, `docs`, `sheets`, `slides`, `calendar`, `gmail`, `chat`; default `[ ]`) | `google-<service>`; Gmail is `gmail` | remote `https://<service>mcp.googleapis.com/mcp/v1` |
+| `mcp.claudeDocs.enable` | `claude-docs` | remote `https://code.claude.com/docs/mcp` |
+| `mcp.github.enable` | `github` | local: harness `github-mcp` wrapper |
+| `mcp.chromeDevtools.enable` | `chrome-devtools` | local `npx -y chrome-devtools-mcp@1.14.0` |
+| `mcp.codeReviewGraph.enable` | `code-review-graph` | local `uvx code-review-graph@2.4.0 serve` |
+| `plugins.aide.mcp.enable` | `aide` | local `bunx -y @jmylchreest/aide-plugin@0.1.15 mcp`; requires `plugins.aide.enable` so plugin and daemon share one pin |
+| `context7.enable` | `context7` | remote `https://mcp.context7.com/mcp/oauth` |
 
-```sh
-opencode mcp auth atlassian
+All local commands reference runners by absolute Nix store paths, not PATH: the GitHub server is a harness-packaged wrapper (below), and the other three call pinned package versions through the `nodejs`, `uv`, and `bun` runner binaries from Nixpkgs.
+
+Set an option to `false` (or remove the service/region from a list) to omit that server. `extraSettings.mcp.servers` recursively overrides generated defaults while preserving unrelated entries.
+
+OAuth sign-in: these are provider-hosted endpoints; public does not mean anonymous. Each user authenticates with their own provider account, and existing account permissions and organization/admin policies still apply. OpenCode handles OAuth automatically; run `opencode mcp auth <server>` or sign in interactively via `/mcps` if a server needs it. OAuth credentials are managed by OpenCode outside the declarative Nix configuration; never add them to this repository or Nix store. After applying the Home Manager configuration, OpenCode picks up the new settings automatically (use `/reload` to force it); authentication and live provider access require per-user verification, not just a successful Nix evaluation.
+
+The GitHub server reads a token at run time via `gh auth token` (run `gh auth login` first); it is never written to argv or generated configuration. GitHub's remote MCP (`https://api.githubcopilot.com/mcp/`) does not support dynamic client registration, so the harness packages a small wrapper that exports the token only in the process environment and hands it to `mcp-remote` for its own expansion.
+
+Slack MCP is intentionally not offered: Slack accepts only directory-published or workspace-internal apps with a confidential client and no dynamic client registration, so borrowing another vendor's client ID is not acceptable.
+
+MCP servers use the OpenCode V2 shape (`mcp.servers.<name>` with `disabled`, not `mcp.<name>` with `enabled`). Override or extend the generated set with `extraSettings.mcp.servers`. For example, `extraSettings.mcp.servers.atlassian.disabled = true;` — or `atlassian.disabled = true;` inside the set — stops a generated server:
+
+```nix
+programs.opencode-harness.extraSettings.mcp.servers = {
+  atlassian.disabled = true;   # stop a generated server
+  atlassian.url = "https://example.com/mcp";  # override one field
+  private-service = {          # add a private one
+    type = "remote";
+    url = "https://mcp.example.invalid/mcp";
+  };
+};
 ```
-
-This opens a browser for authorization. OAuth credentials are managed by OpenCode outside the declarative Nix configuration; never add them to this repository or Nix store. Quit and restart OpenCode after configuration changes so the running session loads the new settings. Authentication and live Atlassian access require per-user verification, not just a successful Nix evaluation.
-
-Set `mcp.atlassian.enable = false;` to omit the harness default. `extraSettings.mcp` recursively overrides generated defaults while preserving unrelated entries. For example, `extraSettings.mcp.atlassian.enabled = false;` disables the generated server in OpenCode, and `extraSettings.mcp.atlassian.url` overrides its endpoint. Disabling the harness globally suppresses its generated settings as well.
 
 ## Private Settings
 
@@ -142,7 +171,7 @@ Blank lines and full-line `#` comments are ignored; surrounding whitespace is tr
 
 The existing detached post-worktree hook still runs after copying; do not use it for setup that must complete before launch. Failed copies are not automatically retried. Resolve the cause and manage the retained worktree explicitly before recreating it. Synchronous launch errors retain a failed pending-spawn record without repeated idle retries; open the retained session manually. Upstream detached terminal spawning still cannot reliably report asynchronous launch failures. Git subprocesses use argument arrays, and new branch names are restricted to ASCII letters, digits, `.`, `_`, `/`, and `-` plus Git's branch-name validation.
 
-Existing globally configured npm plugin entries are not edited by this repository. Remove duplicate upstream entries in the consuming configuration when deploying; otherwise the unsafe plugin can still load alongside this one. Apply your Home Manager configuration separately, then quit and restart OpenCode. Editing this repository alone does not update an already running session.
+Existing globally configured npm plugin entries are not edited by this repository. Remove duplicate upstream entries in the consuming configuration when deploying; otherwise the unsafe plugin can still load alongside this one. Apply your Home Manager configuration separately; after applying it, OpenCode picks up the new settings automatically (use `/reload` to force it).
 
 ## Reproducibility Boundary
 
