@@ -412,7 +412,7 @@ let
       command = [
         "${pkgs.bun}/bin/bunx"
         "-y"
-        "@jmylchreest/aide-plugin@0.1.15"
+        "@jmylchreest/aide-plugin@0.2.5"
         "mcp"
       ];
     };
@@ -421,7 +421,7 @@ let
   expectedVersionPins = {
     chromeDevtools = "chrome-devtools-mcp@1.14.0";
     codeReviewGraph = "code-review-graph@2.4.0";
-    aide = "@jmylchreest/aide-plugin@0.1.15";
+    aide = "@jmylchreest/aide-plugin@0.2.5";
   };
 
   # GitHub wrapper stubs (Task 3): token must reach npx via exported
@@ -477,7 +477,7 @@ let
 
   expectedPlugins = [
     "context-mode@1.0.169"
-    "@jmylchreest/aide-plugin@0.1.15"
+    "@jmylchreest/aide-plugin@0.2.5"
     "superpowers@git+https://github.com/obra/superpowers.git#b36e0829c6d0140e93cfef2ca599b1b07d4a7797"
     worktreePlugin
     "custom-plugin@2.0.0"
@@ -702,7 +702,7 @@ assert
   };
 assert
   aideMcpOnly.config.programs.opencode.settings.plugin == [
-    "@jmylchreest/aide-plugin@0.1.15"
+    "@jmylchreest/aide-plugin@0.2.5"
   ];
 assert aideMcpMasterDisabled.config.programs.opencode.settings == { };
 assert !(noLsps.config.programs.opencode.settings ? lsp);
@@ -778,7 +778,7 @@ assert pkgs.lib.all (
 assert !(disabled.config.programs.opencode-harness.context7.enable);
 assert !(baseOnly.config.programs.opencode.settings ? mcp);
 assert contextModeOnly.config.programs.opencode.settings.plugin == [ "context-mode@1.0.169" ];
-assert aideOnly.config.programs.opencode.settings.plugin == [ "@jmylchreest/aide-plugin@0.1.15" ];
+assert aideOnly.config.programs.opencode.settings.plugin == [ "@jmylchreest/aide-plugin@0.2.5" ];
 assert
   superpowersOnly.config.programs.opencode.settings.plugin == [
     "superpowers@git+https://github.com/obra/superpowers.git#b36e0829c6d0140e93cfef2ca599b1b07d4a7797"

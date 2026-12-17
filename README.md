@@ -109,7 +109,7 @@ The Darwin starter template enables the full MCP catalog; every option is opt-in
 | `mcp.github.enable` | `github` | local: harness `github-mcp` wrapper |
 | `mcp.chromeDevtools.enable` | `chrome-devtools` | local `npx -y chrome-devtools-mcp@1.14.0` |
 | `mcp.codeReviewGraph.enable` | `code-review-graph` | local `uvx code-review-graph@2.4.0 serve` |
-| `plugins.aide.mcp.enable` | `aide` | local `bunx -y @jmylchreest/aide-plugin@0.1.15 mcp`; requires `plugins.aide.enable` so plugin and daemon share one pin |
+| `plugins.aide.mcp.enable` | `aide` | local `bunx -y @jmylchreest/aide-plugin@0.2.5 mcp`; requires `plugins.aide.enable` so plugin and daemon share one pin |
 | `context7.enable` | `context7` | remote `https://mcp.context7.com/mcp/oauth` |
 
 All local commands reference runners by absolute Nix store paths, not PATH: the GitHub server is a harness-packaged wrapper (below), and the other three call pinned package versions through the `nodejs`, `uv`, and `bun` runner binaries from Nixpkgs.

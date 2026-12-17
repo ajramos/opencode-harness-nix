@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- Upgrade the pinned Aide plugin and MCP daemon from 0.1.15 to 0.2.5, adding OpenCode V2 support (aide 0.2.3).
+
+### Upgrade notes
+
+- aide 0.1.18+ upgrades each project's `.aide/memory/memory.db` to schema 2 on first start; older binaries refuse it. Quit OpenCode, back up `.aide/memory/`, then switch.
+- Claude Code's aide plugin at 0.1.15 cannot open a migrated project database; upgrade it too before using the same project from both tools.
+- Optional: `aide blueprint migrate --dry-run` previews the aide 0.2.0 blueprint metadata migration.
+
 ## [0.3.0] - 2026-11-29
 
 ### Changed (BREAKING)

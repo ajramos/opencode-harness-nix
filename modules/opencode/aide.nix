@@ -13,5 +13,5 @@
     };
   };
 
-  config.programs.opencode-harness.plugins.aide.pin = "@jmylchreest/aide-plugin@0.1.15";
+  config.programs.opencode-harness.plugins.aide.pin = "@jmylchreest/aide-plugin@0.2.5";
 }
